@@ -54,9 +54,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p docs/firmware
-          BOOT_APP0="$HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin"
-          ESPTOOL="$HOME/.platformio/packages/tool-esptoolpy/esptool.py"
-          python "$ESPTOOL" --chip esp32 merge_bin \
+          pip install --quiet "esptool==4.8.1"
+          BOOT_APP0=$(find "$HOME/.platformio/packages" -name "boot_app0.bin" -print -quit)
+          echo "Using boot_app0: $BOOT_APP0"
+          python -m esptool --chip esp32 merge_bin \
             -o docs/firmware/birthday-melody-esp32.bin \
             --flash_mode dio \
             --flash_freq 40m \
@@ -65,6 +66,7 @@ jobs:
             0x8000 .pio/build/esp32dev/partitions.bin \
             0xe000 "$BOOT_APP0" \
             0x10000 .pio/build/esp32dev/firmware.bin
+          ls -lh docs/firmware/birthday-melody-esp32.bin
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
