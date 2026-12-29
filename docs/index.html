@@ -331,6 +331,23 @@
     </section>
 
     <section class="card">
+      <h2><span class="step-badge">Step 3</span>Wireless Control &amp; OTA Updates (Optional)</h2>
+      <p class="muted">
+        After the first USB flash, the ESP32 creates its own Wi-Fi hotspot so you can check if it is <strong>Online</strong>, change the name from any phone browser (Chrome, Safari, Firefox), or upload firmware updates wirelessly.
+      </p>
+      <ol class="muted" style="margin: 10px 0 0; padding-left: 20px;">
+        <li>Connect your phone or PC to the Wi-Fi network <strong><code>BirthdayMelody-Setup</code></strong>.</li>
+        <li>Open the ESP32 portal: <a href="http://192.168.4.1" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">http://192.168.4.1</a>.</li>
+        <li>Check the live <strong>ESP32 Online</strong> badge, LCD status, uptime, and connected devices, change the name, or upload an OTA update.</li>
+      </ol>
+      <div class="row">
+        <a href="./firmware/firmware.bin" download="firmware.bin" style="text-decoration: none;">
+          <button type="button" class="btn-secondary">Download firmware.bin (for Wi-Fi OTA)</button>
+        </a>
+      </div>
+    </section>
+
+    <section class="card">
       <h2>Quick Pin Reference (ESP32-WROOM-32)</h2>
       <table>
         <thead>
