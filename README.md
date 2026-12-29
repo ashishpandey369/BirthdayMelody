@@ -16,8 +16,6 @@ Flash your **ESP32-WROOM-32** and change the birthday person's name directly fro
 2. Click **Install BirthdayMelody Firmware** and choose your serial port.
 3. Click **Connect ESP32**, type any birthday name, and click **Save Name** — it is stored permanently inside the ESP32!
 
-> **Repo owner setup (one time):** In GitHub, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. The workflow in [`.github/workflows/build-web-flasher.yml`](.github/workflows/build-web-flasher.yml) automatically compiles the ESP32 firmware and deploys the Web Flasher page.
-
 ---
 
 ## Circuit Wiring Diagram
