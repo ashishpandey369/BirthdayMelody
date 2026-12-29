@@ -6,6 +6,20 @@ Anyone can personalize the birthday message by editing **one line** of code—no
 
 ---
 
+## One-Click Web Flasher (No Coding Required!)
+
+Flash your **ESP32-WROOM-32** and change the birthday person's name directly from **Google Chrome** or **Microsoft Edge** — no VS Code, no PlatformIO, and no ZIP downloads needed:
+
+👉 **[Open BirthdayMelody Web Flasher](https://ashishpandey369.github.io/BirthdayMelody/)**
+
+1. Plug your ESP32-WROOM-32 into your computer with a **data Micro-USB cable**.
+2. Click **Install BirthdayMelody Firmware** and choose your serial port.
+3. Click **Connect ESP32**, type any birthday name, and click **Save Name** — it is stored permanently inside the ESP32!
+
+> **Repo owner setup (one time):** In GitHub, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. The workflow in [`.github/workflows/build-web-flasher.yml`](.github/workflows/build-web-flasher.yml) automatically compiles the ESP32 firmware and deploys the Web Flasher page.
+
+---
+
 ## Circuit Wiring Diagram
 
 ![BirthdayMelody ESP32-WROOM-32 Pin Connections](images/circuit-wiring.jpg)
@@ -83,15 +97,20 @@ These connections match the defaults defined in [`include/pin.h`](include/pin.h)
 
 ```text
 BirthdayMelody/
-├── platformio.ini           # PlatformIO build & library configuration
+├── .github/workflows/
+│   └── build-web-flasher.yml # Builds ESP32 binary & deploys Web Flasher
+├── docs/
+│   ├── index.html            # Browser Web Flasher + live name editor
+│   └── manifest.json         # ESP Web Tools manifest
+├── platformio.ini            # PlatformIO build & library configuration
 ├── include/
-│   └── pin.h                # All ESP32 pin and LCD settings
+│   └── pin.h                 # All ESP32 pin and LCD settings
 ├── src/
-│   └── main.cpp             # Main program
+│   └── main.cpp              # Main program (melody, LCD, NVS, Serial)
 ├── images/
-│   └── circuit-wiring.jpg   # Wiring diagram
-├── README.md                # Beginner-friendly setup guide
-└── LICENSE                  # MIT License
+│   └── circuit-wiring.jpg    # Wiring diagram
+├── README.md                 # Beginner-friendly setup guide
+└── LICENSE                   # MIT License
 ```
 
 ---
@@ -146,15 +165,28 @@ After uploading, the LCD will show:
 
 ## How to Change the Birthday Person's Name
 
+### Option 1: Without Recompiling (Recommended!)
+Use **Step 2** on the [Web Flasher](https://ashishpandey369.github.io/BirthdayMelody/) page, **or** open any Serial Monitor at **`115200` baud** and send:
+
+| Command | Description |
+| --- | --- |
+| `NAME:PRIYA` | Saves `"PRIYA"` in ESP32 NVS memory and updates the LCD immediately |
+| `GETNAME` | Prints the currently saved name |
+| `RESETNAME` | Resets back to the default name in `src/main.cpp` |
+| `PLAY` | Plays the Happy Birthday melody immediately |
+| `HELP` | Lists all available commands |
+
+### Option 2: Change the Default Name in Code
 Open [`src/main.cpp`](src/main.cpp) and edit the **single line** near the top:
 
 ```cpp
 // ======================================
-// PERSONALIZE YOUR BIRTHDAY GREETING
+// DEFAULT BIRTHDAY PERSON NAME
 // ======================================
-// To personalize this project, just change the name inside the quotes below!
+// This name is used when no custom name has been saved via the Web Flasher
+// or Serial Monitor yet. You can change it here before building from source.
 
-const char BIRTHDAY_PERSON_NAME[] = "ASHISH";
+const char DEFAULT_BIRTHDAY_NAME[] = "ASHISH";
 ```
 
 Change `"ASHISH"` to any name you like (for example `"PRIYA"` or `"ALEXANDER JOHNSON"`), then upload again.
