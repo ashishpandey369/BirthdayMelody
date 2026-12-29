@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BirthdayMelody — ESP32 Web Flasher</title>
+  <script
+    type="module"
+    src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"
+  ></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #5a6678;
+      --border: #dde3ec;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #0f766e;
+      --danger: #b91c1c;
+      --code-bg: #eef2f7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --success: #2dd4bf;
+        --danger: #f87171;
+        --code-bg: #0f172a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 24px 16px 48px;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+    }
+
+    .step-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 10px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1 1 220px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button {
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--code-bg);
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .status.ok {
+      color: var(--success);
+    }
+
+    .status.err {
+      color: var(--danger);
+    }
+
+    .flash-wrap {
+      margin-top: 14px;
+    }
+
+    esp-web-install-button button {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      font-size: 1rem;
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.92rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .warning {
+      border-left: 4px solid #f59e0b;
+      padding: 10px 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border-radius: 6px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 24px;
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>🎂 BirthdayMelody</h1>
+      <p class="subtitle">
+        Flash your <strong>ESP32-WROOM-32</strong> and personalize the birthday name directly from your browser — no VS Code, no PlatformIO, no coding needed.
+      </p>
+    </header>
+
+    <section class="card">
+      <h2><span class="step-badge">Step 1</span>Install Firmware on ESP32</h2>
+      <p class="muted">
+        Plug your ESP32-WROOM-32 into your computer using a <strong>data Micro-USB cable</strong>, then click the button below and select your serial port.
+      </p>
+
+      <div class="flash-wrap">
+        <esp-web-install-button manifest="./manifest.json">
+          <button slot="activate" class="btn-primary">Install BirthdayMelody Firmware</button>
+          <span slot="unsupported" class="warning" style="display:block">
+            Web Serial is not supported in this browser. Please open this page in desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.
+          </span>
+          <span slot="not-allowed" class="warning" style="display:block">
+            Serial access requires HTTPS (or <code>localhost</code>).
+          </span>
+        </esp-web-install-button>
+      </div>
+
+      <p class="muted" style="margin-top: 12px">
+        Tip: If installation stays on <em>Connecting...</em>, hold down the <strong>BOOT</strong> button on your ESP32 for 2 seconds.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2><span class="step-badge">Step 2</span>Set the Birthday Person's Name</h2>
+      <p class="muted">
+        After flashing finishes (close the install dialog first), connect to your ESP32 below to change the name anytime. It is saved permanently inside the ESP32!
+      </p>
+
+      <div class="row">
+        <button id="connectBtn" class="btn-primary" type="button">Connect ESP32</button>
+        <button id="disconnectBtn" class="btn-secondary" type="button" disabled>Disconnect</button>
+        <span id="connLabel" class="muted">Not connected</span>
+      </div>
+
+      <div class="row">
+        <input
+          id="nameInput"
+          type="text"
+          maxlength="62"
+          placeholder="Enter birthday name (e.g., PRIYA)"
+          aria-label="Birthday person name"
+          disabled
+        />
+        <button id="saveNameBtn" class="btn-primary" type="button" disabled>Save Name</button>
+      </div>
+
+      <div class="row">
+        <button id="playBtn" class="btn-secondary" type="button" disabled>Play Melody Now</button>
+        <button id="resetBtn" class="btn-secondary" type="button" disabled>Reset to Default</button>
+      </div>
+
+      <div id="statusBox" class="status">Ready. Flash the firmware first, then click "Connect ESP32".</div>
+      <div id="browserWarn" class="warning" style="display:none">
+        Your browser does not support the Web Serial API. Please use desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Quick Pin Reference (ESP32-WROOM-32)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Pin</th>
+            <th>ESP32 Pin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>16×2 I2C LCD</td><td>VCC</td><td>VIN / 5V</td></tr>
+          <tr><td>16×2 I2C LCD</td><td>GND</td><td>GND</td></tr>
+          <tr><td>16×2 I2C LCD</td><td>SDA</td><td>GPIO 21 (D21)</td></tr>
+          <tr><td>16×2 I2C LCD</td><td>SCL</td><td>GPIO 22 (D22)</td></tr>
+          <tr><td>Passive Buzzer Module</td><td>VCC</td><td>3V3</td></tr>
+          <tr><td>Passive Buzzer Module</td><td>I/O</td><td>GPIO 25 (D25)</td></tr>
+          <tr><td>Passive Buzzer Module</td><td>GND</td><td>GND</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Source code, wiring diagram &amp; parts list on
+      <a href="https://github.com/ashishpandey369/BirthdayMelody" target="_blank" rel="noopener noreferrer">GitHub</a>.
+    </footer>
+  </main>
+
+  <script>
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const nameInput = document.getElementById("nameInput");
+    const saveNameBtn = document.getElementById("saveNameBtn");
+    const playBtn = document.getElementById("playBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const connLabel = document.getElementById("connLabel");
+    const statusBox = document.getElementById("statusBox");
+    const browserWarn = document.getElementById("browserWarn");
+
+    let port = null;
+    let reader = null;
+    let keepReading = false;
+    const textEncoder = new TextEncoder();
+
+    if (!("serial" in navigator)) {
+      browserWarn.style.display = "block";
+      connectBtn.disabled = true;
+    }
+
+    function setStatus(message, type = "") {
+      statusBox.textContent = message;
+      statusBox.className = type ? `status ${type}` : "status";
+    }
+
+    function setConnectedUI(connected) {
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      nameInput.disabled = !connected;
+      saveNameBtn.disabled = !connected;
+      playBtn.disabled = !connected;
+      resetBtn.disabled = !connected;
+      connLabel.textContent = connected ? "Connected (115200 baud)" : "Not connected";
+    }
+
+    async function sendCommand(command) {
+      if (!port || !port.writable) {
+        setStatus("ESP32 is not connected.", "err");
+        return;
+      }
+      const writer = port.writable.getWriter();
+      try {
+        await writer.write(textEncoder.encode(`${command}\n`));
+      } finally {
+        writer.releaseLock();
+      }
+    }
+
+    function handleLine(line) {
+      if (!line) return;
+      if (line.startsWith("OK:NAME:")) {
+        const saved = line.slice(8);
+        nameInput.value = saved;
+        setStatus(`Saved! ESP32 is now displaying: "${saved}!"`, "ok");
+      } else if (line.startsWith("NAME:")) {
+        const current = line.slice(5);
+        nameInput.value = current;
+        setStatus(`Connected! Current name on ESP32: "${current}"`, "ok");
+      } else if (line === "OK:PLAY") {
+        setStatus("Playing Happy Birthday melody!", "ok");
+      } else if (line.startsWith("ERR:")) {
+        setStatus(`Device error: ${line}`, "err");
+      } else {
+        setStatus(line);
+      }
+    }
+
+    async function readLoop() {
+      const decoder = new TextDecoderStream();
+      const inputDone = port.readable.pipeTo(decoder.writable);
+      reader = decoder.readable.getReader();
+      let buffer = "";
+
+      try {
+        while (keepReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value) continue;
+
+          buffer += value;
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? "";
+          for (const line of lines) {
+            handleLine(line.trim());
+          }
+        }
+      } catch (err) {
+        if (keepReading) {
+          setStatus(`Connection lost: ${err.message}`, "err");
+        }
+      } finally {
+        reader.releaseLock();
+        reader = null;
+        await inputDone.catch(() => {});
+      }
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        keepReading = true;
+        setConnectedUI(true);
+        setStatus("Connected! Reading current name from ESP32...");
+        readLoop();
+        await sendCommand("GETNAME");
+      } catch (err) {
+        setConnectedUI(false);
+        port = null;
+        if (err.name !== "NotFoundError") {
+          setStatus(`Could not connect: ${err.message}`, "err");
+        }
+      }
+    });
+
+    disconnectBtn.addEventListener("click", async () => {
+      keepReading = false;
+      try {
+        if (reader) {
+          await reader.cancel();
+        }
+        if (port) {
+          await port.close();
+        }
+      } catch (_) {
+        // Ignore close errors if cable was unplugged
+      }
+      port = null;
+      setConnectedUI(false);
+      setStatus("Disconnected.");
+    });
+
+    saveNameBtn.addEventListener("click", async () => {
+      const name = nameInput.value.trim();
+      if (!name) {
+        setStatus("Please enter a name before saving.", "err");
+        return;
+      }
+      setStatus(`Saving "${name}" to ESP32...`);
+      await sendCommand(`NAME:${name}`);
+    });
+
+    nameInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !saveNameBtn.disabled) {
+        saveNameBtn.click();
+      }
+    });
+
+    playBtn.addEventListener("click", async () => {
+      await sendCommand("PLAY");
+    });
+
+    resetBtn.addEventListener("click", async () => {
+      await sendCommand("RESETNAME");
+    });
+  </script>
+</body>
+</html>
