@@ -8,7 +8,9 @@ Anyone can flash the ESP32 and personalize the birthday message directly from th
 
 ## One-Click Web Flasher (No Coding Required!)
 
-Flash your **ESP32-WROOM-32** and change the birthday person's name directly from **Google Chrome** or **Microsoft Edge** — no VS Code, no PlatformIO, and no ZIP downloads needed:
+Flash your **ESP32-WROOM-32** and change the birthday person's name directly from your browser — no VS Code, no PlatformIO, and no ZIP downloads needed:
+
+> **Recommended Browser:** Always use desktop **Google Chrome** (best experience), **Microsoft Edge**, or **Brave**. Firefox and Safari do not support USB Web Serial flashing.
 
 👉 **[Open BirthdayMelody Web Flasher](https://ashishpandey369.github.io/BirthdayMelody/)**
 
