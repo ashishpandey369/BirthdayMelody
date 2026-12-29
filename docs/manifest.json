@@ -1,0 +1,16 @@
+{
+  "name": "BirthdayMelody",
+  "version": "1.0.0",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "firmware/birthday-melody-esp32.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
