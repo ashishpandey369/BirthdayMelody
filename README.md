@@ -18,6 +18,15 @@ Flash your **ESP32-WROOM-32** and change the birthday person's name directly fro
 2. Click **Install BirthdayMelody Firmware** and choose your serial port.
 3. Click **Connect ESP32**, type any birthday name, and click **Save Name** — it is stored permanently inside the ESP32!
 
+### Wireless Control, Live Online Status & OTA Updates (After First Flash)
+
+Once flashed, the ESP32 broadcasts its own Wi-Fi hotspot so you can manage it from **any phone or PC browser** (Chrome, Edge, Brave, Safari, or Firefox):
+
+1. Connect to Wi-Fi network **`BirthdayMelody-Setup`**.
+2. Open **`http://192.168.4.1`** in your browser.
+3. View the live **ESP32 Online / Offline** indicator, LCD detection status, uptime, and connected device count.
+4. Change the birthday name, trigger the melody, reset to default, or upload **`firmware.bin`** wirelessly using **OTA Firmware Update** (downloadable from the Web Flasher page).
+
 ---
 
 ## Circuit Wiring Diagram
