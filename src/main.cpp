@@ -1,15 +1,17 @@
 #include <Arduino.h>
+#include <Preferences.h>
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include <string.h>
 #include "pin.h"
 
 // ======================================
-// PERSONALIZE YOUR BIRTHDAY GREETING
+// DEFAULT BIRTHDAY PERSON NAME
 // ======================================
-// To personalize this project, just change the name inside the quotes below!
+// This name is used when no custom name has been saved via the Web Flasher
+// or Serial Monitor yet. You can change it here before building from source.
 
-const char BIRTHDAY_PERSON_NAME[] = "ASHISH";
+const char DEFAULT_BIRTHDAY_NAME[] = "ASHISH";
 
 // ======================================
 // OPTIONAL TIMING SETTINGS
@@ -65,16 +67,25 @@ const int MELODY_LENGTH = sizeof(MELODY_NOTES) / sizeof(MELODY_NOTES[0]);
 // ======================================
 
 LiquidCrystal_I2C lcd(LCD_ADDRESS, LCD_COLUMNS, LCD_ROWS);
+Preferences preferences;
 
 bool lcdDetected = false;
 bool firstRun = true;
+bool playRequested = false;
 unsigned long lastMelodyEndMs = 0;
 unsigned long lastScrollStepMs = 0;
 size_t scrollOffset = 0;
 
-// Buffer holding the formatted name line (for example: "ASHISH!")
+// Active name saved in ESP32 NVS (without trailing '!')
 const size_t MAX_NAME_BUFFER = 64;
+char activePersonName[MAX_NAME_BUFFER];
+// Buffer holding the formatted name line (for example: "ASHISH!")
 char formattedName[MAX_NAME_BUFFER];
+
+// Buffer for incoming Serial commands (e.g., "NAME:PRIYA")
+const size_t SERIAL_CMD_BUFFER_SIZE = 96;
+char serialCmdBuffer[SERIAL_CMD_BUFFER_SIZE];
+size_t serialCmdLen = 0;
 
 // ======================================
 // HELPER FUNCTIONS
@@ -105,9 +116,16 @@ void printCenteredLine(uint8_t row, const char* text) {
   lcd.print(line);
 }
 
-// Builds the formatted name string (adds "!" when a name is provided).
-void prepareFormattedName() {
-  size_t nameLen = strlen(BIRTHDAY_PERSON_NAME);
+// Copies a name safely into activePersonName and builds formattedName.
+void setFormattedNameFrom(const char* name) {
+  size_t nameLen = strlen(name);
+  if (nameLen > MAX_NAME_BUFFER - 2) {
+    nameLen = MAX_NAME_BUFFER - 2;
+  }
+
+  memcpy(activePersonName, name, nameLen);
+  activePersonName[nameLen] = '\0';
+
   if (nameLen == 0) {
     strncpy(formattedName, "Have a nice day!", MAX_NAME_BUFFER - 1);
     formattedName[MAX_NAME_BUFFER - 1] = '\0';
@@ -115,14 +133,60 @@ void prepareFormattedName() {
   }
 
   // Reserve 1 byte for '!' and 1 byte for the null terminator '\0'.
-  size_t copyLen = nameLen;
-  if (copyLen > MAX_NAME_BUFFER - 2) {
-    copyLen = MAX_NAME_BUFFER - 2;
+  memcpy(formattedName, activePersonName, nameLen);
+  formattedName[nameLen] = '!';
+  formattedName[nameLen + 1] = '\0';
+}
+
+// Loads the saved birthday person's name from ESP32 NVS storage.
+// Falls back to DEFAULT_BIRTHDAY_NAME if no custom name has been saved yet.
+void loadSavedName() {
+  preferences.begin("birthday", true);
+  if (preferences.isKey("name")) {
+    char stored[MAX_NAME_BUFFER];
+    size_t got = preferences.getString("name", stored, MAX_NAME_BUFFER);
+    if (got > 0) {
+      setFormattedNameFrom(stored);
+    } else {
+      setFormattedNameFrom(DEFAULT_BIRTHDAY_NAME);
+    }
+  } else {
+    setFormattedNameFrom(DEFAULT_BIRTHDAY_NAME);
+  }
+  preferences.end();
+}
+
+// Persists a new birthday person's name in ESP32 NVS storage.
+void saveNameToStorage(const char* newName) {
+  setFormattedNameFrom(newName);
+  preferences.begin("birthday", false);
+  preferences.putString("name", activePersonName);
+  preferences.end();
+}
+
+// Clears the custom name from NVS and restores DEFAULT_BIRTHDAY_NAME.
+void resetSavedName() {
+  preferences.begin("birthday", false);
+  preferences.remove("name");
+  preferences.end();
+  setFormattedNameFrom(DEFAULT_BIRTHDAY_NAME);
+}
+
+// Trims leading and trailing ASCII whitespace in place.
+void trimWhitespace(char* text) {
+  size_t len = strlen(text);
+  while (len > 0 && (text[len - 1] == ' ' || text[len - 1] == '\t' ||
+                     text[len - 1] == '\r' || text[len - 1] == '\n')) {
+    text[--len] = '\0';
   }
 
-  memcpy(formattedName, BIRTHDAY_PERSON_NAME, copyLen);
-  formattedName[copyLen] = '!';
-  formattedName[copyLen + 1] = '\0';
+  size_t start = 0;
+  while (text[start] == ' ' || text[start] == '\t') {
+    start++;
+  }
+  if (start > 0) {
+    memmove(text, text + start, strlen(text + start) + 1);
+  }
 }
 
 // Shows a short welcome message on power-up.
@@ -179,6 +243,65 @@ void displayBirthdayGreeting() {
   }
 }
 
+// Processes a complete command line received over USB Serial.
+void processSerialCommand(char* cmd) {
+  trimWhitespace(cmd);
+  if (cmd[0] == '\0') {
+    return;
+  }
+
+  if (strncmp(cmd, "NAME:", 5) == 0) {
+    char* newName = cmd + 5;
+    trimWhitespace(newName);
+
+    if (newName[0] == '\0') {
+      Serial.println("ERR:EMPTY_NAME");
+      return;
+    }
+
+    saveNameToStorage(newName);
+    scrollOffset = 0;
+    displayBirthdayGreeting();
+    Serial.print("OK:NAME:");
+    Serial.println(activePersonName);
+  } else if (strcmp(cmd, "GETNAME") == 0) {
+    Serial.print("NAME:");
+    Serial.println(activePersonName);
+  } else if (strcmp(cmd, "RESETNAME") == 0) {
+    resetSavedName();
+    scrollOffset = 0;
+    displayBirthdayGreeting();
+    Serial.print("OK:NAME:");
+    Serial.println(activePersonName);
+  } else if (strcmp(cmd, "PLAY") == 0) {
+    playRequested = true;
+    Serial.println("OK:PLAY");
+  } else if (strcmp(cmd, "HELP") == 0) {
+    Serial.println("Commands: NAME:<text> | GETNAME | RESETNAME | PLAY | HELP");
+  } else {
+    Serial.println("ERR:UNKNOWN_CMD");
+  }
+}
+
+// Non-blocking Serial reader called in loop() and between notes.
+void handleSerialCommands() {
+  while (Serial.available() > 0) {
+    char ch = (char)Serial.read();
+    if (ch == '\r') {
+      continue;
+    }
+    if (ch == '\n') {
+      serialCmdBuffer[serialCmdLen] = '\0';
+      processSerialCommand(serialCmdBuffer);
+      serialCmdLen = 0;
+      continue;
+    }
+    if (serialCmdLen < SERIAL_CMD_BUFFER_SIZE - 1) {
+      serialCmdBuffer[serialCmdLen++] = ch;
+    }
+  }
+}
+
 // Plays a single musical note on the passive buzzer with a brief pause after it.
 void playNote(int frequency, unsigned long durationMs) {
   if (frequency > 0) {
@@ -187,7 +310,11 @@ void playNote(int frequency, unsigned long durationMs) {
 
   // Wait for the note duration plus a short 30% gap so repeated notes sound distinct.
   unsigned long pauseMs = (durationMs * 13UL) / 10UL;
-  delay(pauseMs);
+  unsigned long startMs = millis();
+  while (millis() - startMs < pauseMs) {
+    handleSerialCommands();
+    delay(10);
+  }
   noTone(BUZZER_PIN);
 }
 
@@ -210,7 +337,9 @@ void setup() {
   Serial.begin(115200);
   pinMode(BUZZER_PIN, OUTPUT);
 
-  prepareFormattedName();
+  loadSavedName();
+  Serial.print("NAME:");
+  Serial.println(activePersonName);
 
   // Initialize I2C on the ESP32 pins defined in include/pin.h and verify the LCD responds.
   Wire.begin(LCD_SDA_PIN, LCD_SCL_PIN);
@@ -232,6 +361,8 @@ void setup() {
 }
 
 void loop() {
+  handleSerialCommands();
+
   unsigned long now = millis();
 
   // Scroll long names smoothly while waiting between melodies.
@@ -244,9 +375,10 @@ void loop() {
     }
   }
 
-  // Play the melody right away on the first pass, then repeat at REPEAT_INTERVAL_MS.
-  if (firstRun || (now - lastMelodyEndMs >= REPEAT_INTERVAL_MS)) {
+  // Play on startup, when requested via Serial, or every REPEAT_INTERVAL_MS.
+  if (firstRun || playRequested || (now - lastMelodyEndMs >= REPEAT_INTERVAL_MS)) {
     firstRun = false;
+    playRequested = false;
     scrollOffset = 0;
     displayBirthdayGreeting();
     playBirthdayMelody();
