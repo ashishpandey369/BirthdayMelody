@@ -234,6 +234,9 @@
       <p class="subtitle">
         Flash your <strong>ESP32-WROOM-32</strong> and personalize the birthday name directly from your browser — no VS Code, no PlatformIO, no coding needed.
       </p>
+      <div class="warning" style="text-align: left;">
+        <strong>Recommended Browser:</strong> Always use desktop <strong>Google Chrome</strong> (best experience), <strong>Microsoft Edge</strong>, or <strong>Brave</strong>. Firefox and Safari do not support USB Web Serial flashing.
+      </div>
     </header>
 
     <section class="card">
@@ -279,7 +282,7 @@
         <esp-web-install-button manifest="./manifest.json">
           <button slot="activate" class="btn-primary">Install BirthdayMelody Firmware</button>
           <span slot="unsupported" class="warning" style="display:block">
-            Web Serial is not supported in this browser. Please open this page in desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.
+            Web Serial is not supported in this browser. Please open this page in desktop <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, or <strong>Brave</strong>.
           </span>
           <span slot="not-allowed" class="warning" style="display:block">
             Serial access requires HTTPS (or <code>localhost</code>).
@@ -323,7 +326,7 @@
 
       <div id="statusBox" class="status">Ready. Flash the firmware first, then click "Connect ESP32".</div>
       <div id="browserWarn" class="warning" style="display:none">
-        Your browser does not support the Web Serial API. Please use desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.
+        Your browser does not support the Web Serial API. Please use desktop <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, or <strong>Brave</strong>.
       </div>
     </section>
 
