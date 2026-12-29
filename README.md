@@ -2,7 +2,7 @@
 
 A simple, beginner-friendly **ESP32-WROOM-32** project (built with **PlatformIO**) that plays the **Happy Birthday** melody on a buzzer and displays a personalized greeting on a 16×2 I2C LCD screen.
 
-Anyone can install the firmware and personalize the birthday message directly from their web browser—no coding or software installation required.
+Anyone can flash the ESP32 and personalize the birthday message directly from their web browser—no coding or software installation required.
 
 ---
 
