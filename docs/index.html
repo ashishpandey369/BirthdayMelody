@@ -273,12 +273,26 @@
     </section>
 
     <section class="card">
-      <h2><span class="step-badge">Step 1</span>Install Firmware on ESP32</h2>
+      <h2><span class="step-badge">Step 1</span>Enter Birthday Name &amp; Install Firmware</h2>
       <p class="muted">
-        Plug your ESP32-WROOM-32 into your computer using a <strong>data Micro-USB cable</strong>, then click the button below and select your serial port.
+        Enter the birthday person's name first (<strong>required</strong>), then plug in your ESP32-WROOM-32 with a <strong>data Micro-USB cable</strong> and click Install.
       </p>
 
-      <div class="flash-wrap">
+      <div class="row">
+        <input
+          id="requiredNameInput"
+          type="text"
+          maxlength="62"
+          required
+          placeholder="Required: enter birthday name (e.g., PRIYA)"
+          aria-label="Required birthday person name"
+        />
+      </div>
+      <div id="nameGateHint" class="muted" style="margin-top: 8px; color: #d97706;">
+        Enter a birthday name above to unlock the Install button.
+      </div>
+
+      <div id="flashWrap" class="flash-wrap" style="display: none;">
         <esp-web-install-button manifest="./manifest.json">
           <button slot="activate" class="btn-primary">Install BirthdayMelody Firmware</button>
           <span slot="unsupported" class="warning" style="display:block">
@@ -296,13 +310,13 @@
     </section>
 
     <section class="card">
-      <h2><span class="step-badge">Step 2</span>Set the Birthday Person's Name</h2>
+      <h2><span class="step-badge">Step 2</span>Save the Name to Your ESP32</h2>
       <p class="muted">
-        After flashing finishes (close the install dialog first), connect to your ESP32 below to change the name anytime. It is saved permanently inside the ESP32!
+        After flashing finishes (close the install dialog first), click <strong>Connect &amp; Save Name</strong> to write the name permanently inside your ESP32 — or update it anytime later.
       </p>
 
       <div class="row">
-        <button id="connectBtn" class="btn-primary" type="button">Connect ESP32</button>
+        <button id="connectBtn" class="btn-primary" type="button">Connect &amp; Save Name</button>
         <button id="disconnectBtn" class="btn-secondary" type="button" disabled>Disconnect</button>
         <span id="connLabel" class="muted">Not connected</span>
       </div>
@@ -312,7 +326,8 @@
           id="nameInput"
           type="text"
           maxlength="62"
-          placeholder="Enter birthday name (e.g., PRIYA)"
+          required
+          placeholder="Enter birthday name (required)"
           aria-label="Birthday person name"
           disabled
         />
@@ -321,10 +336,10 @@
 
       <div class="row">
         <button id="playBtn" class="btn-secondary" type="button" disabled>Play Melody Now</button>
-        <button id="resetBtn" class="btn-secondary" type="button" disabled>Reset to Default</button>
+        <button id="resetBtn" class="btn-secondary" type="button" disabled>Clear Name</button>
       </div>
 
-      <div id="statusBox" class="status">Ready. Flash the firmware first, then click "Connect ESP32".</div>
+      <div id="statusBox" class="status">Ready. Enter the birthday name in Step 1, install the firmware, then click "Connect &amp; Save Name".</div>
       <div id="browserWarn" class="warning" style="display:none">
         Your browser does not support the Web Serial API. Please use desktop <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, or <strong>Brave</strong>.
       </div>
@@ -376,6 +391,9 @@
   </main>
 
   <script>
+    const requiredNameInput = document.getElementById("requiredNameInput");
+    const nameGateHint = document.getElementById("nameGateHint");
+    const flashWrap = document.getElementById("flashWrap");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
     const nameInput = document.getElementById("nameInput");
@@ -390,6 +408,25 @@
     let reader = null;
     let keepReading = false;
     const textEncoder = new TextEncoder();
+
+    function updateInstallGate() {
+      const val = requiredNameInput.value.trim();
+      if (val.length > 0) {
+        flashWrap.style.display = "block";
+        nameGateHint.textContent = `Ready to install for "${val}". Close the install dialog when done, then click "Connect & Save Name" in Step 2.`;
+        nameGateHint.style.color = "var(--success)";
+        if (!port) {
+          nameInput.value = val;
+        }
+      } else {
+        flashWrap.style.display = "none";
+        nameGateHint.textContent = "Enter a birthday name above to unlock the Install button.";
+        nameGateHint.style.color = "#d97706";
+      }
+    }
+
+    requiredNameInput.addEventListener("input", updateInstallGate);
+    updateInstallGate();
 
     if (!("serial" in navigator)) {
       browserWarn.style.display = "block";
@@ -429,11 +466,21 @@
       if (line.startsWith("OK:NAME:")) {
         const saved = line.slice(8);
         nameInput.value = saved;
-        setStatus(`Saved! ESP32 is now displaying: "${saved}!"`, "ok");
+        if (saved) {
+          requiredNameInput.value = saved;
+          updateInstallGate();
+          setStatus(`Saved! ESP32 is now displaying: "${saved}!"`, "ok");
+        } else {
+          setStatus("Name cleared. Enter a birthday name and click Save Name.", "ok");
+        }
       } else if (line.startsWith("NAME:")) {
         const current = line.slice(5);
-        nameInput.value = current;
-        setStatus(`Connected! Current name on ESP32: "${current}"`, "ok");
+        if (current) {
+          nameInput.value = current;
+          setStatus(`Connected! Current name on ESP32: "${current}"`, "ok");
+        } else {
+          setStatus("Connected! No name is saved yet. Enter a name and click Save Name.", "");
+        }
       } else if (line === "OK:PLAY") {
         setStatus("Playing Happy Birthday melody!", "ok");
       } else if (line.startsWith("ERR:")) {
@@ -474,14 +521,25 @@
     }
 
     connectBtn.addEventListener("click", async () => {
+      const pendingName = requiredNameInput.value.trim() || nameInput.value.trim();
       try {
         port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
         keepReading = true;
         setConnectedUI(true);
-        setStatus("Connected! Reading current name from ESP32...");
+        setStatus("Connected! Checking ESP32...");
         readLoop();
-        await sendCommand("GETNAME");
+        if (pendingName) {
+          nameInput.value = pendingName;
+          setStatus(`Connected! Saving "${pendingName}" to ESP32...`);
+          setTimeout(async () => {
+            if (port && port.writable) {
+              await sendCommand(`NAME:${pendingName}`);
+            }
+          }, 800);
+        } else {
+          await sendCommand("GETNAME");
+        }
       } catch (err) {
         setConnectedUI(false);
         port = null;
