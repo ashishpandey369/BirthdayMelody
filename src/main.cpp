@@ -12,10 +12,11 @@
 // ======================================
 // DEFAULT BIRTHDAY PERSON NAME & VERSION
 // ======================================
-// Used when no custom name has been saved via Web Flasher, Wi-Fi, or Serial yet.
+// Kept blank by default so every user sets a name via the Web Flasher,
+// Wi-Fi portal (http://192.168.4.1), or Serial Monitor (NAME:<your name>).
 
-const char DEFAULT_BIRTHDAY_NAME[] = "ASHISH";
-const char FIRMWARE_VERSION[] = "1.1.0";
+const char DEFAULT_BIRTHDAY_NAME[] = "";
+const char FIRMWARE_VERSION[] = "1.2.0";
 
 // ======================================
 // WI-FI HOTSPOT SETTINGS (FOR CONTROL & OTA)
@@ -140,7 +141,7 @@ const char PORTAL_HTML[] PROGMEM = R"rawliteral(
       </div>
       <div class="row">
         <button id="playBtn" class="btn-secondary" type="button">Play Melody Now</button>
-        <button id="resetBtn" class="btn-secondary" type="button">Reset Default</button>
+        <button id="resetBtn" class="btn-secondary" type="button">Clear Name</button>
       </div>
       <div id="ctrlMsg" class="msg"></div>
     </section>
@@ -193,11 +194,11 @@ const char PORTAL_HTML[] PROGMEM = R"rawliteral(
         onlineBadge.className = "badge online";
         onlineText.textContent = "ESP32 Online";
         verText.textContent = "v" + d.version;
-        curName.textContent = d.name;
+        curName.textContent = d.name || "(Not set yet)";
         lcdState.textContent = d.lcdDetected ? ("OK (" + d.lcdAddress + ")") : "Not found";
         uptimeEl.textContent = fmtUptime(d.uptimeSec);
         clientsEl.textContent = String(d.clients);
-        if (firstLoad) {
+        if (firstLoad && d.name) {
           nameInput.value = d.name;
           firstLoad = false;
         }
@@ -238,8 +239,8 @@ const char PORTAL_HTML[] PROGMEM = R"rawliteral(
       try {
         const res = await fetch("/api/reset", { method: "POST" });
         const d = await res.json();
-        nameInput.value = d.name;
-        setMsg(ctrlMsg, "Reset to default: " + d.name, "ok");
+        nameInput.value = d.name || "";
+        setMsg(ctrlMsg, d.name ? ("Name updated: " + d.name) : "Name cleared. Enter a new name above.", "ok");
         pollStatus();
       } catch (e) {
         setMsg(ctrlMsg, "ESP32 is offline.", "err");
@@ -378,7 +379,7 @@ void setFormattedNameFrom(const char* name) {
   activePersonName[nameLen] = '\0';
 
   if (nameLen == 0) {
-    strncpy(formattedName, "Have a nice day!", MAX_NAME_BUFFER - 1);
+    strncpy(formattedName, "Set your name!", MAX_NAME_BUFFER - 1);
     formattedName[MAX_NAME_BUFFER - 1] = '\0';
     return;
   }
