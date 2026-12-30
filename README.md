@@ -14,9 +14,9 @@ Flash your **ESP32-WROOM-32** and change the birthday person's name directly fro
 
 👉 **[Open BirthdayMelody Web Flasher](https://ashishpandey369.github.io/BirthdayMelody/)**
 
-1. Plug your ESP32-WROOM-32 into your computer with a **data Micro-USB cable**.
-2. Click **Install BirthdayMelody Firmware** and choose your serial port.
-3. Click **Connect ESP32**, type any birthday name, and click **Save Name** — it is stored permanently inside the ESP32!
+1. **Enter the birthday person's name** (required — the field starts blank to unlock the Install button).
+2. Plug your ESP32-WROOM-32 into your computer with a **data Micro-USB cable** and click **Install BirthdayMelody Firmware**.
+3. Click **Connect & Save Name** — your entered name is saved permanently inside the ESP32!
 
 ### Wireless Control, Live Online Status & OTA Updates (After First Flash)
 
@@ -190,12 +190,13 @@ Open [`src/main.cpp`](src/main.cpp) and edit the **single line** near the top:
 
 ```cpp
 // ======================================
-// DEFAULT BIRTHDAY PERSON NAME
+// DEFAULT BIRTHDAY PERSON NAME & VERSION
 // ======================================
-// This name is used when no custom name has been saved via the Web Flasher
-// or Serial Monitor yet. You can change it here before building from source.
+// Kept blank by default so every user sets a name via the Web Flasher,
+// Wi-Fi portal (http://192.168.4.1), or Serial Monitor (NAME:<your name>).
 
-const char DEFAULT_BIRTHDAY_NAME[] = "ASHISH";
+const char DEFAULT_BIRTHDAY_NAME[] = "";
+const char FIRMWARE_VERSION[] = "1.2.0";
 ```
 
 Change `"ASHISH"` to any name you like (for example `"PRIYA"` or `"ALEXANDER JOHNSON"`), then upload again.
